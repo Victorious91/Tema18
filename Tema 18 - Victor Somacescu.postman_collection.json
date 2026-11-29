@@ -1,0 +1,317 @@
+{
+  "info": {
+    "_postman_id": "fcb91544-cecb-4f86-9959-9bdb90321115",
+    "name": "Tema 18 - Victor Somacescu",
+    "description": "Tema 18 - ciclul de viata al unui utilizator in hapifyMe: register, confirm, login, get profile, delete.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "_exporter_id": "10253536",
+    "_collection_link": "https://go.postman.co/collection/10253536-fcb91544-cecb-4f86-9959-9bdb90321115?source=collection_link"
+  },
+  "item": [
+    {
+      "name": "1. Register",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "// Generam date UNICE la fiecare rulare (fara date hardcodate).",
+              "const timestamp = Date.now();",
+              "const email = `victor.test.${timestamp}@example.com`;",
+              "const password = `Test@${timestamp}`;",
+              "",
+              "// Le salvam in mediu: le folosim la login si la verificarea profilului.",
+              "pm.environment.set(\"email\", email);",
+              "pm.environment.set(\"password\", password);"
+            ]
+          }
+        },
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const json = pm.response.json();",
+              "",
+              "pm.test(\"Statusul este 200 sau 201\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([200, 201]);",
+              "});",
+              "",
+              "pm.test(\"Inregistrarea a reusit\", function () {",
+              "    pm.expect(json.status).to.eql(\"success\");",
+              "});",
+              "",
+              "// Salvam in mediu ce intoarce API-ul: il folosim la Login si mai departe.",
+              "if (json.username) {",
+              "    pm.environment.set(\"username\", json.username);",
+              "}",
+              "if (json.api_key) {",
+              "    pm.environment.set(\"api_key\", json.api_key);",
+              "}",
+              "if (json.confirmation_token) {",
+              "    pm.environment.set(\"confirmation_token\", json.confirmation_token);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"email\": \"{{email}}\",\n    \"password\": \"{{password}}\",\n    \"first_name\": \"Victor\",\n    \"last_name\": \"Test\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/user/register.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "user",
+            "register.php"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "1b. Confirm Email",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statusul este 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "pm.test(\"Emailul a fost confirmat (fara eroare)\", function () {",
+              "    pm.expect(pm.response.json().status).to.not.eql(\"error\");",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"confirmation_token\": \"{{confirmation_token}}\",\n    \"token\": \"{{confirmation_token}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/user/confirm_email.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "user",
+            "confirm_email.php"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "2. Login",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statusul este 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "const data = json.data || json;",
+              "",
+              "// Cautam token-ul si id-ul in cele mai uzuale locuri din raspuns.",
+              "const token = json.token || json.jwt || data.token || data.jwt;",
+              "const userId = json.user_id || json.id || data.user_id || data.id",
+              "    || (json.user && json.user.id) || (data.user && data.user.id);",
+              "",
+              "pm.test(\"Raspunsul contine un token JWT\", function () {",
+              "    pm.expect(token, \"token lipsa din raspuns\").to.be.a(\"string\").and.not.be.empty;",
+              "});",
+              "",
+              "pm.test(\"Raspunsul contine ID-ul utilizatorului\", function () {",
+              "    pm.expect(userId, \"id utilizator lipsa din raspuns\").to.not.be.undefined;",
+              "});",
+              "",
+              "// Salvam automat in mediu, pentru cererile urmatoare.",
+              "if (token) {",
+              "    pm.environment.set(\"token\", token);",
+              "}",
+              "if (userId !== undefined) {",
+              "    pm.environment.set(\"user_id\", userId);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n    \"username\": \"{{username}}\",\n    \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": {
+          "raw": "{{baseUrl}}/user/login.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "user",
+            "login.php"
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "3. Get Profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statusul este 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "const json = pm.response.json();",
+              "const profile = json.data || json.user || json.profile || json;",
+              "",
+              "pm.test(\"Email-ul din raspuns este identic cu cel generat la Register\", function () {",
+              "    pm.expect(profile.email).to.eql(pm.environment.get(\"email\"));",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{api_key}}",
+            "type": "text"
+          },
+          {
+            "key": "X-API-Key",
+            "value": "{{api_key}}",
+            "type": "text",
+            "disabled": true
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/user/get_profile.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "user",
+            "get_profile.php"
+          ],
+          "query": [
+            {
+              "key": "api_key",
+              "value": "{{api_key}}",
+              "disabled": true
+            }
+          ]
+        }
+      },
+      "response": []
+    },
+    {
+      "name": "4. Delete Profile",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"Statusul este 200\", function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "",
+              "// Curatenie: dupa stergerea contului, token-ul nu mai este valid.",
+              "if (pm.response.code === 200) {",
+              "    pm.environment.unset(\"token\");",
+              "    pm.environment.unset(\"api_key\");",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "DELETE",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/user/delete_profile.php",
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "user",
+            "delete_profile.php"
+          ]
+        }
+      },
+      "response": []
+    }
+  ]
+}
